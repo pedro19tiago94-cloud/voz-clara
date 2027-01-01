@@ -1,0 +1,5 @@
+node_modules/
+www/
+__pycache__/
+*.keystore
+CHAVE-ANDROID.txt

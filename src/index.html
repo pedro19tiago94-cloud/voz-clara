@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Voz Clara">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<link rel="icon" href="icones/192.png">
+<title>Voz Clara</title>
+<link rel="stylesheet" href="principal.css">
+</head>
+<body>
+<main id="tela" data-estado="pronto">
+  <p id="demo" hidden>DEMONSTRAÇÃO: as frases são inventadas</p>
+
+  <button id="porta" type="button" aria-label="Área do familiar">familiar: segure 3 segundos</button>
+
+  <!-- Um alvo só: a tela inteira é o botão -->
+  <button id="unico" type="button" data-alvo="unico" aria-label="Falar">
+    <span id="icone" aria-hidden="true"></span>
+    <span id="titulo">APERTE E FALE</span>
+  </button>
+
+  <!-- Dois alvos: metade da tela cada, com uma faixa neutra no meio -->
+  <section id="duplo" hidden>
+    <p id="frase"></p>
+    <button id="sim" type="button" data-alvo="sim">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 54 L40 80 L88 22"/></svg>
+      <span></span>
+    </button>
+    <button id="nao" type="button" data-alvo="nao">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 20 L80 80 M80 20 L20 80"/></svg>
+      <span></span>
+    </button>
+  </section>
+</main>
+<!-- Só é preenchido quando "usa leitor de tela" está ligado, para não haver duas vozes juntas -->
+<div id="aviso" role="status" aria-live="polite" class="so-leitor"></div>
+<dialog id="conta" aria-labelledby="pergunta">
+  <form>
+    <label id="pergunta" for="resposta"></label>
+    <input id="resposta" inputmode="numeric" autocomplete="off">
+    <div><button type="submit">Entrar</button> <button type="button" id="voltar">Voltar</button></div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+:root { --amarelo: #ffd60a; --branco: #fff; --preto: #000; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--preto); color: var(--branco); overflow: hidden; }
+body { font-family: Verdana, "Segoe UI", Roboto, sans-serif; font-weight: 700;
+  -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+#tela { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; }
+#demo { background: var(--branco); color: var(--preto); text-align: center; padding: .4em; font-size: 1.1rem; }
+
+button { font: inherit; border: 0; cursor: pointer; touch-action: none;
+  -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4vmin; min-width: 0; min-height: 0; }
+button:focus-visible { outline: 1.4vmin solid var(--branco); outline-offset: -2.4vmin; }
+
+#unico { flex: 1; width: 100%; background: var(--preto); color: var(--amarelo); }
+#titulo { font-size: clamp(2.6rem, min(10vw, 17vmin), 12rem); line-height: 1.1; text-align: center; padding: 0 4vw; }
+#icone { width: 42vmin; height: 42vmin; border-radius: 50%; background: var(--amarelo); }
+
+/* Cada estado tem FORMA e fundo próprios: dá para distinguir por vulto, sem ler nem ver cor */
+[data-estado="ouvindo"] #unico { background: var(--amarelo); color: var(--preto); }
+[data-estado="ouvindo"] #icone { background: var(--preto); border-radius: 6vmin;
+  transform: scale(calc(.55 + var(--nivel, 0) * .6)); transition: transform .12s linear; }
+[data-estado="processando"] #unico, [data-estado="falando"] #unico { color: var(--branco); }
+[data-estado="processando"] #icone { background: none; border: 5vmin dotted var(--branco); }
+[data-estado="falando"] #icone { background: var(--branco); clip-path: polygon(0 32%, 32% 32%, 72% 0, 72% 100%, 32% 68%, 0 68%); border-radius: 0; }
+
+#duplo { flex: 1; min-height: 0; display: grid; gap: 3vmin 7vw; padding: 2vmin;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+#frase { grid-column: 1 / -1; font-size: clamp(1.6rem, 6.5vmin, 5rem); line-height: 1.2;
+  text-align: center; max-height: 34dvh; overflow: hidden; padding: 1vmin 2vw; }
+#sim, #nao { border-radius: 4vmin; border: 1.6vmin solid; }
+#sim { background: var(--amarelo); color: var(--preto); border-color: var(--amarelo); }
+#nao { background: var(--preto); color: var(--branco); border-color: var(--branco); }
+#duplo svg { width: min(30vmin, 60%); max-height: 50%; flex: 0 1 auto; fill: none; stroke: currentColor;
+  stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
+#duplo span { font-size: clamp(1.5rem, min(7.5vw, 11vmin), 8rem); line-height: 1.05; }
+
+/* Durante a leitura o SIM ainda não vale, e isso fica visível */
+[data-estado="lendo"] #sim { background: var(--preto); color: var(--amarelo); border-style: dashed; }
+/* Modo de um botão: só a opção da vez fica acesa */
+[data-varredura="sim"] #nao, [data-varredura="nao"] #sim, [data-varredura="parada"] #duplo button { opacity: .22; }
+[data-varredura="nao"] #nao { background: var(--branco); color: var(--preto); }
+
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+#porta { align-self: flex-end; background: var(--preto); color: #8c8c8c; font-size: 1rem; font-weight: 400; min-height: 48px; padding: 0 1.2rem; }
+#porta.segurando { color: var(--branco); }
+#tela:not([data-estado="pronto"]) #porta { display: none; }
+#conta { margin: auto; border: 4px solid var(--amarelo); border-radius: 16px; background: var(--preto); color: var(--branco); padding: 1.5rem; max-width: 92vw; }
+#conta::backdrop { background: rgb(0 0 0 / .8); }
+#conta label { font-size: 1.4rem; }
+#conta input { display: block; width: 100%; font: inherit; font-size: 1.8rem; margin: 1rem 0; padding: .5rem; border-radius: 8px; border: 0; }
+#conta div { display: flex; gap: .8rem; }
+#conta button { background: var(--amarelo); color: var(--preto); border-radius: 8px; padding: .8rem 1.3rem; font-size: 1.2rem; touch-action: manipulation; }
+#conta #voltar { background: var(--branco); }

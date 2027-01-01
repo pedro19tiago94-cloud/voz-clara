@@ -1,0 +1,92 @@
+name: Gerar apps
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+concurrency: { group: gerar, cancel-in-progress: true }
+
+jobs:
+  site:            # versão instalável pelo navegador (iPhone, iPad e Android)
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.publicar.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run montar
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: www }
+      - id: publicar
+        uses: actions/deploy-pages@v4
+
+  android:         # arquivo .apk, publicado em Releases
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env:
+      CHAVE_BASE64: ${{ secrets.ANDROID_CHAVE }}
+      CHAVE_SENHA: ${{ secrets.ANDROID_SENHA }}
+      NUMERO_VERSAO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run sincronizar
+      - name: Preparar a chave de assinatura
+        run: |
+          if [ -n "$CHAVE_BASE64" ]; then
+            echo "$CHAVE_BASE64" | base64 -d > "$RUNNER_TEMP/familia.keystore"
+            echo "CHAVE_ARQUIVO=$RUNNER_TEMP/familia.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem ANDROID_CHAVE: o app funciona, mas cada versão nova exigirá desinstalar a anterior, o que apaga a memória."
+          fi
+      - run: sh ./gradlew assembleRelease --no-daemon
+        working-directory: android
+      - name: Publicar o APK
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk voz-clara.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android voz-clara.apk --target "$GITHUB_SHA" --title "Voz Clara para Android (versão $NUMERO_VERSAO)" --notes "Baixe voz-clara.apk no celular e abra para instalar."
+
+  iphone-ipad:     # confere a compilação; com os dados da Apple, envia ao TestFlight
+    runs-on: macos-26
+    permissions: { contents: read }
+    env:
+      EQUIPE: ${{ secrets.APPLE_TEAM_ID }}
+      CHAVE_ID: ${{ secrets.APPLE_KEY_ID }}
+      EMISSOR: ${{ secrets.APPLE_ISSUER_ID }}
+      CHAVE_P8: ${{ secrets.APPLE_KEY_P8 }}
+      APP_ID: ${{ vars.APPLE_BUNDLE_ID || 'br.com.vozclara.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run sincronizar
+      - name: Conferir se compila
+        if: env.EQUIPE == ''
+        run: |
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+          echo "::notice::Compilou. Para instalar no iPhone e iPad, cadastre os dados da Apple (ver README)."
+      - name: Enviar ao TestFlight
+        if: env.EQUIPE != ''
+        run: |
+          printf '%s' "$CHAVE_P8" > "$RUNNER_TEMP/chave.p8"
+          sed -i '' "s/br\.com\.vozclara\.app/$APP_ID/g" ios/App/App.xcodeproj/project.pbxproj
+          AUTENTICAR=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/chave.p8" -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$EMISSOR")
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/VozClara.xcarchive" \
+            DEVELOPMENT_TEAM="$EQUIPE" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTENTICAR[@]}"
+          cat > "$RUNNER_TEMP/opcoes.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$EQUIPE</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/VozClara.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/opcoes.plist" -exportPath "$RUNNER_TEMP/saida" "${AUTENTICAR[@]}"
